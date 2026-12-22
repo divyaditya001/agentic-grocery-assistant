@@ -1,0 +1,32 @@
+# Git & docs
+.git/
+.gitignore
+*.pdf
+*.docx
+
+# Secrets & local configs
+.env
+.env.*
+.streamlit/secrets.toml
+
+# Virtual environment & Python cache
+.venv/
+venv/
+.venv
+__pycache__/
+*.py[cod]
+*.so
+.pytest_cache/
+
+# Local databases & logs
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# IDE / OS files
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store
