@@ -1,3 +1,4 @@
+[View Live Project](https://agentic-grocery-assistant-phaodyc98pzs85awnyd35q.streamlit.app/)
 # 🛒 AI Grocery Shopping & Inventory Assistant
 
 A full-stack, multi-user, tool-calling AI shopping assistant built with **LangChain**, **Google Gemini (`gemini-3.5-flash-lite`)**, **FastAPI**, **PostgreSQL 18 (SQLModel)**, **Streamlit**, and **Docker**.
