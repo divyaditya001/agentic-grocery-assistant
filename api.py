@@ -6,13 +6,16 @@ from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from sqlmodel import Session, select
 
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
+
 from src.agent import build_agent, chat
-from src.database import ChatMessage, ChatSession, Order, Product, get_session, init_db
+from src.database import ChatMessage, ChatSession, Order, Product, User, get_session, init_db
 
 import time
 from collections import defaultdict
 from sqlalchemy import func
-from src.database import AgentAuditLog
+from src.database import AgentAuditLog, engine
 
 load_dotenv(override=True)
 
@@ -25,6 +28,8 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="AI Shopping Agent API", lifespan=lifespan)
 agent = build_agent()
+# Mount the static folder containing your Google Stitch HTML/JS files
+app.mount("/static", StaticFiles(directory="static"), name="static")
 
 
 class ChatRequest(BaseModel):
@@ -51,9 +56,23 @@ def check_rate_limit(user_id: str) -> None:
     _user_request_timestamps[user_id] = timestamps
 
 
+# Front end routes
+# Serve the main AI Assistant page at root
 @app.get("/")
-def home():
-    return {"message": "Welcome"}
+def serve_home():
+    return FileResponse("static/index.html")
+
+@app.get("/overview")
+def serve_overview():
+    return FileResponse("static/overview.html")
+
+@app.get("/catalog")
+def serve_catalog():
+    return FileResponse("static/catalog.html")
+
+@app.get("/orders-view")
+def serve_orders():
+    return FileResponse("static/orders.html")
 
 
 @app.get("/products")
@@ -62,9 +81,35 @@ def list_products(session: Session = Depends(get_session)):
     return {"products": [p.model_dump() for p in products]}
 
 
+class NewUser(BaseModel):
+    name: str = Field(..., min_length=1, max_length=40)
+
+
+@app.get("/users")
+def list_users(session: Session = Depends(get_session)):
+    users = session.exec(select(User).order_by(User.created_at)).all()
+    return {"users": [{"id": u.id, "name": u.name} for u in users]}
+
+
+@app.post("/users", status_code=201)
+def create_user(req: NewUser, session: Session = Depends(get_session)):
+    name = req.name.strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="Name cannot be empty.")
+    if session.exec(select(User).where(func.lower(User.name) == name.lower())).first():
+        raise HTTPException(status_code=409, detail="That name already exists.")
+    user = User(id=str(uuid.uuid4()), name=name)
+    session.add(user)
+    session.commit()
+    return {"id": user.id, "name": user.name}
+
+
 @app.get("/orders")
-def list_orders(session: Session = Depends(get_session)):
-    orders = session.exec(select(Order).order_by(Order.id.desc())).all()
+def list_orders(user_id: str | None = None, session: Session = Depends(get_session)):
+    stmt = select(Order).order_by(Order.id.desc())
+    if user_id:
+        stmt = stmt.where(Order.user_id == user_id)
+    orders = session.exec(stmt).all()
     return {"orders": [o.model_dump() for o in orders]}
 
 
@@ -81,8 +126,13 @@ def list_user_sessions(user_id: str, session: Session = Depends(get_session)):
 
 
 @app.get("/sessions/{session_id}/messages")
-def get_session_messages(session_id: str, session: Session = Depends(get_session)):
+def get_session_messages(
+    session_id: str, user_id: str = "default_user", session: Session = Depends(get_session)
+):
     """Restore message history when reloading the page or switching sessions."""
+    owner = session.get(ChatSession, session_id)
+    if owner and owner.user_id != user_id:
+        raise HTTPException(status_code=403, detail="This conversation belongs to another user.")
     stmt = (
         select(ChatMessage)
         .where(ChatMessage.session_id == session_id)
@@ -99,6 +149,9 @@ def get_session_messages(session_id: str, session: Session = Depends(get_session
 def chat_endpoint(req: ChatRequest):
     if not req.message.strip():
         raise HTTPException(status_code=400, detail="Message cannot be empty.")
+    with Session(engine) as db:
+        if not db.get(User, req.user_id):
+            raise HTTPException(status_code=404, detail="Unknown user.")
     check_rate_limit(req.user_id)
     try:
         reply = chat(
@@ -108,6 +161,8 @@ def chat_endpoint(req: ChatRequest):
             user_id=req.user_id,
         )
         return {"session_id": req.session_id, "reply": reply}
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

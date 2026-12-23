@@ -3,6 +3,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Optional
 from dotenv import load_dotenv
+from sqlalchemy import inspect, text
 from sqlmodel import Field, Session, SQLModel, create_engine, select
 
 load_dotenv(override=True)
@@ -12,9 +13,10 @@ if not raw_db_url:
     raise ValueError("DATABASE_URL is missing in .env")
 
 DATABASE_URL = raw_db_url.replace("postgres://", "postgresql://", 1)
-READONLY_DATABASE_URL = os.getenv("READONLY_DATABASE_URL", DATABASE_URL).replace(
-    "postgres://", "postgresql://", 1
-)
+READONLY_DATABASE_URL = DATABASE_URL
+#  READONLY_DATABASE_URL = os.getenv("READONLY_DATABASE_URL", DATABASE_URL).replace(
+#     "postgres://", "postgresql://", 1
+# )
 
 # Primary read-write engine (orders, sessions, audit logs)
 engine = create_engine(DATABASE_URL, echo=False, pool_pre_ping=True)
@@ -35,10 +37,19 @@ class Product(SQLModel, table=True):
     stock: int = Field(default=0)
 
 
+class User(SQLModel, table=True):
+    __tablename__ = "users"
+
+    id: str = Field(primary_key=True)
+    name: str = Field(unique=True, index=True)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
 class Order(SQLModel, table=True):
     __tablename__ = "orders"
 
     id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: str = Field(default="default_user", index=True)
     product_id: int = Field(foreign_key="products.id")
     product_name: str
     quantity: int
@@ -82,8 +93,29 @@ class AgentAuditLog(SQLModel, table=True):
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
+def _migrate_users() -> None:
+    """create_all() never alters existing tables, so upgrade older databases here."""
+    columns = {c["name"] for c in inspect(engine).get_columns("orders")}
+    if "user_id" not in columns:
+        with engine.begin() as conn:
+            conn.execute(text(
+                "ALTER TABLE orders ADD COLUMN user_id VARCHAR NOT NULL DEFAULT 'default_user'"
+            ))
+            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_orders_user_id ON orders (user_id)"))
+
+    # Register default_user plus anyone who already has saved conversations.
+    with Session(engine) as session:
+        known = set(session.exec(select(User.id)).all())
+        existing = set(session.exec(select(ChatSession.user_id)).all()) | {"default_user"}
+        for user_id in existing - known:
+            name = "Default user" if user_id == "default_user" else user_id
+            session.add(User(id=user_id, name=name))
+        session.commit()
+
+
 def init_db() -> None:
     SQLModel.metadata.create_all(engine)
+    _migrate_users()
 
     with Session(engine) as session:
         if session.exec(select(Product)).first():

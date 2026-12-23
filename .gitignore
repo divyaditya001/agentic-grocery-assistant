@@ -20,6 +20,7 @@ __pycache__/
 *.sqlite
 *.sqlite3
 
+
 # Jupyter / logs
 .ipynb_checkpoints/
 *.log
@@ -30,3 +31,5 @@ __pycache__/
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+.update_inventory.sql/

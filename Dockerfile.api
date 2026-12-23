@@ -10,6 +10,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY api.py .
 COPY src/ ./src/
+COPY static/ ./static/
 
 # Render injects the PORT environment variable automatically; default to 8000 locally
 EXPOSE 8000

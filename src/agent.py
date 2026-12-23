@@ -8,6 +8,7 @@ from typing import Optional
 from dotenv import load_dotenv
 from langchain.agents import create_agent
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.errors import GraphRecursionError
@@ -36,7 +37,12 @@ if not logger.handlers:
     logger.setLevel(logging.INFO)
 
 MAX_ORDER_QUANTITY = 20
-MAX_AGENT_RECURSION = 8
+MAX_AGENT_RECURSION = 20  # room for multi-item carts
+
+
+def _user_id(config: RunnableConfig) -> str:
+    # Set by chat() from the request. The model never sees or chooses it.
+    return config["configurable"]["user_id"]
 
 
 @tool
@@ -79,7 +85,7 @@ def search_products(
 
 
 @tool
-def place_order(product_id: int, quantity: int = 1) -> str:
+def place_order(product_id: int, config: RunnableConfig, quantity: int = 1) -> str:
     """
     Place an order for a specific product by its ID and deduct the purchased quantity from stock.
     """
@@ -106,6 +112,7 @@ def place_order(product_id: int, quantity: int = 1) -> str:
             product.stock -= quantity
 
             new_order = Order(
+                user_id=_user_id(config),
                 product_id=product.id,
                 product_name=product.name,
                 quantity=quantity,
@@ -128,10 +135,15 @@ def place_order(product_id: int, quantity: int = 1) -> str:
 
 
 @tool
-def view_orders() -> str:
+def view_orders(config: RunnableConfig) -> str:
     """Retrieve the user's recent order history from the orders table."""
     with Session(engine) as session:
-        statement = select(Order).order_by(Order.id.desc()).limit(10)
+        statement = (
+            select(Order)
+            .where(Order.user_id == _user_id(config))
+            .order_by(Order.id.desc())
+            .limit(10)
+        )
         orders = session.exec(statement).all()
 
         if not orders:
@@ -198,6 +210,8 @@ def chat(agent, session_id: str, user_message: str, user_id: str = "default_user
                 chat_session = ChatSession(id=session_id, user_id=user_id, title=title)
                 db.add(chat_session)
                 db.commit()
+            elif chat_session.user_id != user_id:
+                raise PermissionError("This conversation belongs to another user.")
 
             history_stmt = (
                 select(ChatMessage)
@@ -216,7 +230,10 @@ def chat(agent, session_id: str, user_message: str, user_id: str = "default_user
             # Enforce recursion limit to prevent infinite tool-calling loops
             result = agent.invoke(
                 {"messages": lc_messages},
-                config={"recursion_limit": MAX_AGENT_RECURSION},
+                config={
+                    "recursion_limit": MAX_AGENT_RECURSION,
+                    "configurable": {"user_id": user_id},
+                },
             )
 
             # Extract telemetry only from newly generated messages in this turn
@@ -242,7 +259,14 @@ def chat(agent, session_id: str, user_message: str, user_id: str = "default_user
         except GraphRecursionError:
             status = "recursion_limit_exceeded"
             error_msg = f"Agent exceeded {MAX_AGENT_RECURSION} steps."
-            return "I ran into a loop trying to process that request. Please rephrase or break it into smaller steps."
+            reply_text = (
+                "I ran into a loop trying to process that request. Some items may already be "
+                "ordered, so check your orders before retrying."
+            )
+            db.add(ChatMessage(session_id=session_id, role="user", content=user_message))
+            db.add(ChatMessage(session_id=session_id, role="assistant", content=reply_text))
+            db.commit()
+            return reply_text
         except Exception as e:
             db.rollback()
             status = "error"

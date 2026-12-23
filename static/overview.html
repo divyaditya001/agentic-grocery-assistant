@@ -1,0 +1,85 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Overview Dashboard — Agentic Grocery Assistant</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="/static/tailwind-config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+
+    <script src="/static/app.js" defer></script>
+  <style>.md ul{list-style:disc;padding-left:1.25rem}.md ol{list-style:decimal;padding-left:1.25rem}.md p+p{margin-top:.5rem}.md th,.md td{border:1px solid #E2E8F0;padding:4px 8px}</style>
+
+</head>
+<body data-page="overview" class="bg-light-background text-light-on-background font-body antialiased">
+<div class="min-h-screen flex">
+<aside id="app-sidebar" class="hidden md:flex md:flex-col md:w-60 md:shrink-0 min-h-screen bg-light-surface-container-lowest border-r border-light-outline-variant justify-between" data-stitch-vh="min-h-screen===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg p-gutter-md">
+        <!-- Brand Logo -->
+        <a href="/overview" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-brand">
+          <span class="w-8 h-8 rounded bg-light-primary flex items-center justify-center text-light-on-primary shrink-0">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">eco</span>
+          </span>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface leading-tight">Agentic Grocery</span>
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant">Gemini Assistant</span>
+          </div>
+        </a>
+
+        <!-- Navigation Links -->
+        <nav aria-label="Primary" class="flex flex-col gap-gutter-xs">
+          <a href="/overview" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded bg-light-secondary-container text-light-on-secondary-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg text-light-primary" style="font-variation-settings: 'FILL' 1;"aria-hidden="true">dashboard</span>
+            <span data-design-text-token="label-lg" class="font-body text-label-lg">Overview</span>
+          </a>
+          <a href="/" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">auto_awesome</span>
+            <span data-design-text-token="label-lg" class="font-body text-label-lg">AI Assistant</span>
+          </a>
+          <a href="/catalog" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">inventory_2</span>
+            <span data-design-text-token="label-lg" class="font-body text-label-lg">Catalog</span>
+          </a>
+          <a href="/orders-view" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">receipt_long</span>
+            <span data-design-text-token="label-lg" class="font-body text-label-lg">Orders</span>
+          </a>
+        </nav>
+      </div>
+
+      </aside>
+<div class="flex-1 flex flex-col min-w-0 pb-16 md:pb-0">
+<header class="min-h-16 bg-light-surface-container-lowest border-b border-light-outline-variant px-6 py-2 flex flex-wrap items-center justify-between gap-4">
+<input id="global-search" type="search" aria-label="Search products" placeholder="Search groceries (press Enter)" class="flex-1 min-w-48 max-w-md rounded-full border border-light-outline-variant bg-light-surface-container-low text-body-sm">
+<div class="flex flex-wrap items-center gap-2"><div class="hidden md:flex gap-1"><button type="button" data-quick="all" class="px-2 py-1 rounded-full bg-light-surface-container-low text-label-md">All</button><button type="button" data-quick="organic" class="px-2 py-1 rounded-full bg-light-surface-container-low text-label-md">Organic</button><button type="button" data-quick="under5" class="px-2 py-1 rounded-full bg-light-surface-container-low text-label-md">Under $5</button><button type="button" data-quick="lowstock" class="px-2 py-1 rounded-full bg-light-surface-container-low text-label-md">Low Stock</button></div>
+<select id="user-select" aria-label="Current user" class="rounded border border-light-outline-variant bg-light-surface-container-low text-label-md py-1"></select>
+<button id="add-user" type="button" class="rounded border border-light-outline-variant px-2 py-1 text-label-md">Add User</button></div></header>
+<div id="page-alert" role="alert" hidden class="mx-6 mt-4 p-3 rounded bg-light-error-container text-light-on-error-container text-body-sm"></div>
+<div id="shared-orders-note" hidden class="mx-6 mt-4 p-3 rounded bg-amber-container text-on-amber-container text-body-sm">Orders are shared by all users: the server does not record a user on each order yet.</div>
+<main class="flex-1 p-6 flex flex-col gap-6"><div class="flex flex-wrap justify-between items-center gap-4"><div><h1 class="font-headline text-headline-lg">Overview Dashboard</h1><p class="text-body-md text-light-on-surface-variant">Inventory health and your orders.</p></div></div>
+<section class="grid grid-cols-2 lg:grid-cols-4 gap-4"><article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 shadow-sm"><h2 class="text-label-md text-light-on-surface-variant">Total Products</h2><p id="kpi-total-products" class="font-headline text-headline-lg tabular-nums">—</p></article><article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 shadow-sm"><h2 class="text-label-md text-light-on-surface-variant">Total Stock Units</h2><p id="kpi-stock-units" class="font-headline text-headline-lg tabular-nums">—</p></article><article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 shadow-sm"><h2 class="text-label-md text-light-on-surface-variant">Low Stock Alerts</h2><p id="kpi-low-stock" class="font-headline text-headline-lg tabular-nums">—</p></article><article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 shadow-sm"><h2 class="text-label-md text-light-on-surface-variant">Average Rating</h2><p id="kpi-avg-rating" class="font-headline text-headline-lg tabular-nums">—</p></article><article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 shadow-sm"><h2 class="text-label-md text-light-on-surface-variant">Organic Items</h2><p id="kpi-organic" class="font-headline text-headline-lg tabular-nums">—</p></article><article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 shadow-sm"><h2 class="text-label-md text-light-on-surface-variant">Active Orders</h2><p id="kpi-active-orders" class="font-headline text-headline-lg tabular-nums">—</p></article><article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 shadow-sm"><h2 class="text-label-md text-light-on-surface-variant">Units Ordered</h2><p id="kpi-units-ordered" class="font-headline text-headline-lg tabular-nums">—</p></article><article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 shadow-sm"><h2 class="text-label-md text-light-on-surface-variant">Total Order Value</h2><p id="kpi-total-value" class="font-headline text-headline-lg tabular-nums">—</p></article></section>
+<section class="grid grid-cols-1 lg:grid-cols-2 gap-4"><article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 shadow-sm"><h2 class="font-headline text-title-lg mb-3">Stock Units by Category</h2><div id="category-bars" class="flex flex-col gap-3"></div></article><article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 shadow-sm"><h2 class="font-headline text-title-lg mb-3">Your Orders, Last 7 Days</h2><div id="activity-bars" class="flex flex-col gap-3"></div></article></section></main>
+</div>
+<nav aria-label="Mobile navigation" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-light-surface-container-lowest border-t border-light-outline-variant grid grid-cols-4 py-gutter-xs">
+      <a href="/overview" aria-current="page" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-light-primary">
+        <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">dashboard</span>
+        <span data-design-text-token="label-sm" class="font-body text-label-sm">Overview</span>
+      </a>
+      <a href="/" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-light-on-surface-variant">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">auto_awesome</span>
+        <span data-design-text-token="label-sm" class="font-body text-label-sm">Chat</span>
+      </a>
+      <a href="/catalog" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-light-on-surface-variant">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">inventory_2</span>
+        <span data-design-text-token="label-sm" class="font-body text-label-sm">Catalog</span>
+      </a>
+      <a href="/orders-view" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-light-on-surface-variant">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">receipt_long</span>
+        <span data-design-text-token="label-sm" class="font-body text-label-sm">Orders</span>
+      </a>
+    </nav>
+</div>
+</body></html>

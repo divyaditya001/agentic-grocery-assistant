@@ -49,19 +49,6 @@ services:
       postgres:
         condition: service_healthy
 
-  ui:
-    build:
-      context: .
-      dockerfile: Dockerfile.ui
-    container_name: shopping_agent_ui
-    restart: unless-stopped
-    environment:
-      API_BASE_URL: http://api:8000
-    ports:
-      - "8501:8501"
-    depends_on:
-      - api
-
 volumes:
   pg18_data:
   pgadmin_data:
